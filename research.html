@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research — Wood Capital</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white:    #FAFAF7;
+    --navy:     #0D1B2A;
+    --navy-mid: #1A2E42;
+    --wood:     #8B6914;
+    --wood-lt:  #C49A2A;
+    --wood-pale:#F5EDD6;
+    --gray:     #6B7280;
+    --gray-lt:  #E8E8E3;
+    --serif:    'Cormorant Garamond', Georgia, serif;
+    --mono:     'DM Mono', monospace;
+    --sans:     'Outfit', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--white); color: var(--navy); font-family: var(--sans); font-weight: 300; line-height: 1.6; overflow-x: hidden; }
+
+  /* NAV */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.5rem 4rem; background: rgba(250,250,247,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--gray-lt); }
+  .nav-logo { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; }
+  .nav-logo svg { width: 36px; height: 36px; }
+  .nav-logo-text { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; color: var(--navy); letter-spacing: 0.02em; }
+  .nav-logo-sub { font-family: var(--mono); font-size: 0.6rem; color: var(--wood); letter-spacing: 0.15em; text-transform: uppercase; display: block; margin-top: -2px; }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gray); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--navy); }
+
+  /* HERO */
+  .page-hero {
+    padding: 10rem 4rem 5rem;
+    background: var(--navy);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .page-hero-rings {
+    position: absolute;
+    right: -5vw;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 50vw;
+    max-width: 600px;
+    opacity: 0.06;
+    pointer-events: none;
+  }
+
+  .page-hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--wood-lt);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .page-hero-eyebrow::before { content: ''; display: block; width: 32px; height: 1px; background: var(--wood-lt); }
+
+  .page-hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 300;
+    color: #FAFAF7;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+  }
+  .page-hero h1 em { font-style: italic; color: var(--wood-lt); }
+
+  .page-hero-desc {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    color: rgba(245,237,214,0.65);
+    font-style: italic;
+    max-width: 580px;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+  }
+
+  .hypothesis-box {
+    background: rgba(139,105,20,0.12);
+    border-left: 3px solid var(--wood-lt);
+    padding: 1.25rem 1.75rem;
+    max-width: 640px;
+    margin-top: 1rem;
+  }
+  .hypothesis-box p {
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    color: #F5EDD6;
+    line-height: 1.7;
+    font-style: italic;
+  }
+
+  /* SUMMARY BAR */
+  .summary-bar {
+    background: var(--wood-pale);
+    padding: 2.5rem 4rem;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+    border-bottom: 1px solid rgba(139,105,20,0.2);
+  }
+
+  .summary-item {}
+  .summary-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--wood); margin-bottom: 0.4rem; }
+  .summary-value { font-family: var(--serif); font-size: 1.6rem; font-weight: 300; color: var(--navy); }
+  .summary-sub { font-family: var(--mono); font-size: 0.7rem; color: var(--gray); margin-top: 0.2rem; }
+
+  /* EXPERIMENT NAV */
+  .exp-nav {
+    position: sticky;
+    top: 73px;
+    z-index: 90;
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-lt);
+    padding: 0 4rem;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+  }
+
+  .exp-nav-item {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray);
+    text-decoration: none;
+    padding: 1rem 1.5rem;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .exp-nav-item:hover { color: var(--navy); border-bottom-color: var(--gray-lt); }
+  .exp-nav-item.active { color: var(--wood); border-bottom-color: var(--wood); }
+
+  /* EXPERIMENT SECTIONS */
+  .experiment {
+    padding: 5rem 4rem;
+    border-bottom: 1px solid var(--gray-lt);
+  }
+
+  .experiment:nth-child(even) { background: #FAFAF7; }
+  .experiment:nth-child(odd)  { background: #F7F5F0; }
+
+  .exp-header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 2rem;
+    align-items: start;
+    margin-bottom: 3.5rem;
+  }
+
+  .exp-number {
+    font-family: var(--mono);
+    font-size: 3.5rem;
+    color: var(--gray-lt);
+    line-height: 1;
+    font-weight: 300;
+  }
+
+  .exp-title-block {}
+  .exp-tag { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--wood); margin-bottom: 0.5rem; }
+  .exp-title { font-family: var(--serif); font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight: 300; color: var(--navy); line-height: 1.15; }
+
+  .exp-status {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid;
+  }
+  .exp-status.confirmed { border-color: #2d6a4f; color: #2d6a4f; background: rgba(45,106,79,0.06); }
+  .exp-status.rejected  { border-color: #9b2226; color: #9b2226; background: rgba(155,34,38,0.06); }
+  .exp-status.partial   { border-color: var(--wood); color: var(--wood); background: rgba(139,105,20,0.06); }
+
+  .exp-body { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+  .exp-body.full { grid-template-columns: 1fr; }
+
+  .exp-section-label {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--wood);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--gray-lt);
+  }
+
+  .exp-text { font-size: 0.92rem; color: #374151; line-height: 1.8; margin-bottom: 1.5rem; }
+
+  /* TABLES */
+  .data-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.75rem; margin: 1rem 0; }
+  .data-table th { background: var(--navy); color: rgba(255,255,255,0.8); padding: 0.6rem 1rem; text-align: left; font-weight: 400; letter-spacing: 0.08em; font-size: 0.65rem; text-transform: uppercase; }
+  .data-table td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--gray-lt); color: var(--navy); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(139,105,20,0.04); }
+  .data-table .neg { color: #9b2226; }
+  .data-table .pos { color: #2d6a4f; }
+  .data-table .highlight td { background: rgba(139,105,20,0.08); font-weight: 500; }
+
+  /* FINDING BOX */
+  .finding-box {
+    background: var(--navy);
+    padding: 1.75rem 2rem;
+    margin: 2rem 0;
+  }
+  .finding-box .finding-label { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--wood-lt); margin-bottom: 0.75rem; }
+  .finding-box p { font-family: var(--serif); font-size: 1.05rem; color: #FAFAF7; line-height: 1.7; }
+  .finding-box p em { font-style: italic; color: var(--wood-lt); }
+
+  .warning-box {
+    background: rgba(139,105,20,0.08);
+    border: 1px solid rgba(139,105,20,0.25);
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .warning-box p { font-family: var(--mono); font-size: 0.75rem; color: var(--wood); line-height: 1.6; }
+
+  /* CHART */
+  .chart-wrap {
+    background: var(--white);
+    border: 1px solid var(--gray-lt);
+    padding: 0;
+    overflow: hidden;
+  }
+  .chart-wrap img { width: 100%; display: block; }
+  .chart-caption { font-family: var(--mono); font-size: 0.65rem; color: var(--gray); padding: 0.75rem 1rem; border-top: 1px solid var(--gray-lt); letter-spacing: 0.08em; }
+
+  /* SYNTHESIS */
+  .synthesis {
+    padding: 5rem 4rem;
+    background: var(--navy);
+  }
+  .synthesis .section-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--wood-lt); margin-bottom: 3rem; display: flex; align-items: center; gap: 0.75rem; }
+  .synthesis .section-label::before { content: ''; display: block; width: 24px; height: 1px; background: var(--wood-lt); }
+
+  .synthesis-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: rgba(255,255,255,0.08); margin-bottom: 4rem; }
+  .synthesis-card { background: var(--navy); padding: 2rem; }
+  .synthesis-card .s-num { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.15em; color: var(--wood-lt); margin-bottom: 0.75rem; }
+  .synthesis-card .s-title { font-family: var(--serif); font-size: 1.2rem; color: #FAFAF7; margin-bottom: 0.5rem; }
+  .synthesis-card .s-result { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.08em; margin-bottom: 0.75rem; }
+  .synthesis-card .s-result.rejected { color: #e06c75; }
+  .synthesis-card .s-result.confirmed { color: #98c379; }
+  .synthesis-card .s-result.partial { color: var(--wood-lt); }
+  .synthesis-card .s-desc { font-size: 0.85rem; color: rgba(255,255,255,0.5); line-height: 1.6; }
+
+  .conclusion-block { max-width: 680px; margin: 0 auto; text-align: center; }
+  .conclusion-block p { font-family: var(--serif); font-size: 1.25rem; color: rgba(250,250,247,0.85); line-height: 1.8; margin-bottom: 1.5rem; }
+  .conclusion-block em { font-style: italic; color: var(--wood-lt); }
+
+  /* NEXT */
+  .next-exp {
+    padding: 5rem 4rem;
+    background: var(--wood-pale);
+  }
+  .next-exp .section-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--wood); margin-bottom: 2.5rem; display: flex; align-items: center; gap: 0.75rem; }
+  .next-exp .section-label::before { content: ''; display: block; width: 24px; height: 1px; background: var(--wood); }
+
+  .next-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .next-title { font-family: var(--serif); font-size: 1.8rem; font-weight: 300; color: var(--navy); margin-bottom: 1rem; }
+  .next-title em { font-style: italic; color: var(--wood); }
+  .next-text { font-size: 0.92rem; color: var(--gray); line-height: 1.8; margin-bottom: 1.5rem; }
+
+  .candidate-list { display: flex; flex-direction: column; gap: 1rem; }
+  .candidate { padding: 1rem 1.25rem; background: var(--white); border-left: 3px solid var(--wood-lt); }
+  .candidate-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wood); margin-bottom: 0.3rem; }
+  .candidate-desc { font-size: 0.85rem; color: var(--gray); line-height: 1.6; }
+
+  /* FOOTER */
+  footer { background: var(--navy); color: rgba(255,255,255,0.5); padding: 3rem 4rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--serif); font-size: 1.1rem; color: rgba(255,255,255,0.8); }
+  .footer-note { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.08em; text-align: right; }
+
+  .animate-in { opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .animate-in.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) {
+    nav { padding: 1.25rem 2rem; }
+    .nav-links { display: none; }
+    .page-hero { padding: 8rem 2rem 4rem; }
+    .summary-bar { grid-template-columns: 1fr 1fr; padding: 2rem; }
+    .exp-nav { padding: 0 2rem; }
+    .experiment { padding: 3rem 2rem; }
+    .exp-header { grid-template-columns: auto 1fr; }
+    .exp-status { display: none; }
+    .exp-body { grid-template-columns: 1fr; gap: 2rem; }
+    .synthesis { padding: 3rem 2rem; }
+    .synthesis-grid { grid-template-columns: 1fr; }
+    .next-exp { padding: 3rem 2rem; }
+    .next-grid { grid-template-columns: 1fr; gap: 2rem; }
+    footer { padding: 2rem; flex-direction: column; text-align: center; }
+    .footer-note { text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo">
+    <svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="17" stroke="#0D1B2A" stroke-width="0.5"/><circle cx="18" cy="18" r="13" stroke="#0D1B2A" stroke-width="0.5"/><circle cx="18" cy="18" r="9" stroke="#0D1B2A" stroke-width="0.5"/><circle cx="18" cy="18" r="5" stroke="#0D1B2A" stroke-width="0.5"/><circle cx="18" cy="18" r="1.5" fill="#8B6914"/><line x1="1" y1="18" x2="35" y2="18" stroke="#8B6914" stroke-width="1.2"/></svg>
+    <span>
+      <span class="nav-logo-text">Wood Capital</span>
+      <span class="nav-logo-sub">Leitura. Estrutura. Precisão.</span>
+    </span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html#funds">Fundos</a></li>
+    <li><a href="index.html#philosophy">Filosofia</a></li>
+    <li><a href="index.html#methodology">Metodologia</a></li>
+    <li><a href="research.html" class="active">Research</a></li>
+    <li><a href="index.html#about">Sobre</a></li>
+    <li><a href="index.html#manifesto">Manifesto</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="page-hero">
+  <svg class="page-hero-rings" viewBox="0 0 600 600" fill="none"><circle cx="300" cy="300" r="290" stroke="#C49A2A" stroke-width="1"/><circle cx="300" cy="300" r="240" stroke="#C49A2A" stroke-width="1"/><circle cx="300" cy="300" r="190" stroke="#C49A2A" stroke-width="1"/><circle cx="300" cy="300" r="145" stroke="#C49A2A" stroke-width="1"/><circle cx="300" cy="300" r="100" stroke="#C49A2A" stroke-width="1"/><circle cx="300" cy="300" r="60" stroke="#C49A2A" stroke-width="1"/><circle cx="300" cy="300" r="6" fill="#C49A2A"/><line x1="10" y1="300" x2="590" y2="300" stroke="#C49A2A" stroke-width="1.5"/></svg>
+  <div class="page-hero-eyebrow">Log de Pesquisa Quantitativa</div>
+  <h1>Momentum Fatorial<br>no <em>Mercado Brasileiro</em></h1>
+  <p class="page-hero-desc">Série de experimentos documentando a validação empírica do fator momentum no IBOVESPA. Cada hipótese testada, cada resultado publicado — incluindo os negativos.</p>
+  <div class="hypothesis-box">
+    <p>Hipótese central: o sinal de momentum 12 meses é o mais eficaz no mercado brasileiro, conforme sugerido pela literatura internacional. Combinações de múltiplas janelas podem aumentar a estabilidade do sinal sem comprometer seu poder preditivo.</p>
+  </div>
+</div>
+
+<!-- SUMMARY BAR -->
+<div class="summary-bar">
+  <div class="summary-item">
+    <div class="summary-label">Universo</div>
+    <div class="summary-value">57 ativos</div>
+    <div class="summary-sub">IBOV · filtro 70% de preenchimento</div>
+  </div>
+  <div class="summary-item">
+    <div class="summary-label">Período</div>
+    <div class="summary-value">2010–2026</div>
+    <div class="summary-sub">Frequência mensal</div>
+  </div>
+  <div class="summary-item">
+    <div class="summary-label">Métrica</div>
+    <div class="summary-value">IC / Sharpe</div>
+    <div class="summary-sub">Information Coefficient</div>
+  </div>
+  <div class="summary-item">
+    <div class="summary-label">Experimentos</div>
+    <div class="summary-value">4 fechados</div>
+    <div class="summary-sub">1 planejado (Exp 5)</div>
+  </div>
+</div>
+
+<!-- EXP NAV -->
+<div class="exp-nav">
+  <a href="#exp1" class="exp-nav-item">Exp 1 · CCF KBW-IBOV</a>
+  <a href="#exp2" class="exp-nav-item">Exp 2 · IC por Setor</a>
+  <a href="#exp3" class="exp-nav-item">Exp 3 · Pesos Compostos</a>
+  <a href="#exp4" class="exp-nav-item">Exp 4 · Walk-Forward</a>
+  <a href="#synthesis" class="exp-nav-item">Síntese</a>
+  <a href="#next" class="exp-nav-item">Próximo</a>
+</div>
+
+<!-- EXP 1 -->
+<div class="experiment" id="exp1">
+  <div class="exp-header animate-in">
+    <div class="exp-number">01</div>
+    <div class="exp-title-block">
+      <div class="exp-tag">Experimento 1 · Análise de Correlação</div>
+      <div class="exp-title">Correlação CCF<br>KBW → IBOV</div>
+    </div>
+    <div class="exp-status rejected">Hipótese Rejeitada</div>
+  </div>
+
+  <div class="exp-body">
+    <div>
+      <div class="exp-section-label">Hipótese</div>
+      <p class="exp-text">O índice bancário americano KBW (proxy do setor financeiro global) antecipa movimentos do IBOVESPA com delay de 1–5 dias. Justificativa: mercados emergentes historicamente seguem fluxo de capital dos mercados desenvolvidos, e o setor financeiro é líder de ciclo.</p>
+
+      <div class="exp-section-label" style="margin-top:2rem;">Metodologia</div>
+      <p class="exp-text">Séries diárias de fechamento KBW (^BKX) e IBOVESPA (^BVSP), 2000–2026. Cross-Correlation Function (CCF) de retornos logarítmicos para lags D-5 até D+5. Hipótese nula: correlação em D-1 a D-5 é maior do que em D0.</p>
+    </div>
+
+    <div>
+      <div class="exp-section-label">Resultados</div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Lag</th><th>Correlação</th><th>Interpretação</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>D-1 (KBW antecipa)</td><td>~0.08</td><td>Fraco — não explorável</td></tr>
+          <tr class="highlight"><td>D0 (síncrono)</td><td class="pos">~0.48</td><td>Forte — movem juntos</td></tr>
+          <tr><td>D+1 pré-2018</td><td class="neg">-0.022</td><td>Reversão fraca histórica</td></tr>
+          <tr><td>D+1 pós-2018</td><td class="neg">-0.108</td><td>Reversão 5x mais forte</td></tr>
+        </tbody>
+      </table>
+
+      <div class="finding-box" style="margin-top:1.5rem;">
+        <div class="finding-label">Finding Principal</div>
+        <p>Hipótese de delay <em>rejeitada</em>. Os mercados se movem em D0 com correlação ~0.48. A descoberta secundária é mais relevante: a reversão em D+1 ficou 5x mais forte pós-2018.</p>
+      </div>
+
+      <div class="warning-box">
+        <p>Explicação proposta: crescimento de ETFs globais com rebalanceamento automático + proliferação de algoritmos de arbitragem sub-segundo + popularização do investidor PF na B3 pós-2018.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXP 2 -->
+<div class="experiment" id="exp2">
+  <div class="exp-header animate-in">
+    <div class="exp-number">02</div>
+    <div class="exp-title-block">
+      <div class="exp-tag">Experimento 2 · Análise de IC Setorial</div>
+      <div class="exp-title">IC de Momentum<br>por Setor e Janela</div>
+    </div>
+    <div class="exp-status confirmed">Hipótese Confirmada</div>
+  </div>
+
+  <div class="exp-body">
+    <div>
+      <div class="exp-section-label">Hipótese</div>
+      <p class="exp-text">A janela ótima de momentum varia por setor econômico, refletindo diferentes ciclos operacionais e de capital. Consumo (ciclos curtos): janela 3–6m. Utilities e commodities (ciclos longos): janela 12–24m. Financeiro: momentum pouco eficaz dado o papel dominante da política monetária.</p>
+
+      <div class="finding-box" style="margin-top: 2rem;">
+        <div class="finding-label">Finding Principal</div>
+        <p>Janela ótima varia <em>sistematicamente por setor</em>. Consumo responde em 12m, Utilities tem IC crescente até 24m. Financeiro e Commodities apresentam IC negativo em todas as janelas.</p>
+      </div>
+
+      <p class="exp-text" style="margin-top:1.5rem;">IC negativo em Financeiro = dominado por surpresas de política monetária (Selic), que criam reversões rápidas. IC negativo em Commodities = autocorrelação negativa de ciclos de oferta.</p>
+    </div>
+
+    <div>
+      <div class="exp-section-label">Heatmap IC por Setor</div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Setor</th><th>3m</th><th>6m</th><th>12m</th><th>24m</th><th>Ótima</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Consumo</td><td>0.04</td><td>0.06</td><td class="pos">0.09</td><td>0.07</td><td>12m</td></tr>
+          <tr><td>Utilities</td><td>0.03</td><td>0.06</td><td>0.08</td><td class="pos">0.10</td><td>24m ↑</td></tr>
+          <tr><td>Petróleo</td><td>0.05</td><td>0.07</td><td class="pos">0.09</td><td>0.08</td><td>12–24m</td></tr>
+          <tr><td>Financeiro</td><td class="neg">neg.</td><td class="neg">neg.</td><td class="neg">neg.</td><td class="neg">neg.</td><td>N/A</td></tr>
+          <tr><td>Commodities</td><td class="neg">neg.</td><td class="neg">neg.</td><td class="neg">neg.</td><td class="neg">neg.</td><td>N/A</td></tr>
+        </tbody>
+      </table>
+
+      <div class="warning-box" style="margin-top:1.5rem;">
+        <p>Janela 3m é ruído em quase todos os setores — confirma que frequência mensal alta é dominated by noise no mercado brasileiro.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXP 3 -->
+<div class="experiment" id="exp3">
+  <div class="exp-header animate-in">
+    <div class="exp-number">03</div>
+    <div class="exp-title-block">
+      <div class="exp-tag">Experimento 3 · Otimização In-Sample</div>
+      <div class="exp-title">Pesos Compostos<br>Multi-Janela</div>
+    </div>
+    <div class="exp-status partial">Parcialmente Confirmada</div>
+  </div>
+
+  <div class="exp-body">
+    <div>
+      <div class="exp-section-label">Hipótese</div>
+      <p class="exp-text">Um sinal composto ponderado de múltiplas janelas de momentum supera o sinal puro de 12m ao combinar informação de diferentes escalas temporais. Grid search sobre 73 combinações válidas (w3 + w6 + w12 + w24 = 1, com w3 ≤ 0.2).</p>
+
+      <div class="warning-box">
+        <p>NOTA: experimento in-sample — pesos escolhidos usando o dataset completo. Resultado válido como teto teórico, não como estimativa OOS.</p>
+      </div>
+
+      <div class="finding-box" style="margin-top:1.5rem;">
+        <div class="finding-label">Finding Principal</div>
+        <p>w3 = 0.0 em todos os top 10 — <em>momentum 3m descartado pelo grid search</em>, consistente com Exp 2. O composto otimizado supera o equal-weight mas não supera o 12m puro no IC acumulado.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="exp-section-label">Top Combinações</div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Critério</th><th>w3</th><th>w6</th><th>w12</th><th>w24</th><th>IC Médio</th><th>IC Sharpe</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Melhor IC médio</td><td>0.0</td><td>0.2</td><td>0.5</td><td>0.3</td><td class="pos">0.0723</td><td>0.262</td></tr>
+          <tr><td>Melhor IC Sharpe</td><td>0.0</td><td>0.3</td><td>0.5</td><td>0.2</td><td>0.0715</td><td class="pos">0.263</td></tr>
+          <tr><td>Equal-weight</td><td>0.25</td><td>0.25</td><td>0.25</td><td>0.25</td><td>0.0493</td><td>0.192</td></tr>
+          <tr class="highlight"><td>12m puro (ref.)</td><td>0.0</td><td>0.0</td><td>1.0</td><td>0.0</td><td class="pos">0.0611</td><td class="pos">0.231</td></tr>
+        </tbody>
+      </table>
+
+      <p class="exp-text" style="margin-top:1.5rem; font-family: var(--mono); font-size: 0.75rem; color: var(--gray);">IC acumulado: 12m puro ~14x · composto otimizado ~12x · equal-weight ~10x</p>
+    </div>
+  </div>
+</div>
+
+<!-- EXP 4 -->
+<div class="experiment" id="exp4">
+  <div class="exp-header animate-in">
+    <div class="exp-number">04</div>
+    <div class="exp-title-block">
+      <div class="exp-tag">Experimento 4 · Walk-Forward OOS</div>
+      <div class="exp-title">Pesos Adaptativos<br>Out-of-Sample</div>
+    </div>
+    <div class="exp-status rejected">Hipótese Rejeitada</div>
+  </div>
+
+  <div class="exp-body full">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4rem;">
+      <div>
+        <div class="exp-section-label">Hipótese</div>
+        <p class="exp-text">A otimização adaptativa de pesos — re-otimizando a cada mês sobre os 36 meses anteriores via IC Sharpe — deve capturar mudanças de regime e superar os pesos fixos do Exp 3 out-of-sample.</p>
+
+        <div class="exp-section-label" style="margin-top:2rem;">Métricas OOS — 133 meses</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Estratégia</th><th>IC Médio</th><th>IC Sharpe</th><th>IC+ %</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Walk-forward OOS</td><td>0.0568</td><td class="neg">0.2114</td><td>58.6%</td></tr>
+            <tr class="highlight"><td>12m puro OOS</td><td class="pos">0.0611</td><td class="pos">0.2313</td><td class="pos">60.2%</td></tr>
+            <tr><td>Equal-weight OOS</td><td>0.0493</td><td>0.1924</td><td>56.4%</td></tr>
+            <tr><td>Pesos Exp3 fixos OOS</td><td>0.0606</td><td>0.2263</td><td>60.2%</td></tr>
+          </tbody>
+        </table>
+
+        <div class="finding-box" style="margin-top:1.5rem;">
+          <div class="finding-label">Descoberta Estrutural Crítica</div>
+          <p>Walk-forward é o <em>pior dos quatro</em> — IC Sharpe 0.211 vs 0.231 do 12m puro. Pesos fixos calibrados in-sample capturam a média dos regimes e vencem por estabilidade. <em>Estimation error supera qualquer ganho de ajuste a regime.</em></p>
+        </div>
+      </div>
+
+      <div>
+        <div class="exp-section-label">Três Regimes Identificados</div>
+        <div class="candidate-list">
+          <div class="candidate">
+            <div class="candidate-label">2015–2019</div>
+            <div class="candidate-desc">w12 e w24 alternando dominância com muita rotação. Mercado sem tendência clara de escala temporal.</div>
+          </div>
+          <div class="candidate">
+            <div class="candidate-label">2019–2022</div>
+            <div class="candidate-desc">w24 domina (~0.5 fixo por quase 3 anos). Crise e recuperação COVID favoreceram momentum de janela longa.</div>
+          </div>
+          <div class="candidate">
+            <div class="candidate-label">2022–2026</div>
+            <div class="candidate-desc">w12 volta a 0.5 e permanece. Retorno ao regime normal de momentum de médio prazo.</div>
+          </div>
+        </div>
+
+        <div class="chart-wrap" style="margin-top:2rem;">
+          <img src="research/exp4_walkforward.png" alt="IC Acumulado OOS — Walk-forward vs Benchmarks">
+          <div class="chart-caption">IC Acumulado OOS · IC Rolling 12m · Evolução dos Pesos (2015–2026)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SYNTHESIS -->
+<div class="synthesis" id="synthesis">
+  <div class="section-label animate-in">Síntese dos Experimentos</div>
+
+  <div class="synthesis-grid animate-in">
+    <div class="synthesis-card">
+      <div class="s-num">Exp 01 · CCF KBW-IBOV</div>
+      <div class="s-title">KBW antecipa IBOV com delay</div>
+      <div class="s-result rejected">Rejeitada — mercados em D0</div>
+      <div class="s-desc">Finding secundário: reversão D+1 ficou 5x mais forte pós-2018. Mercado brasileiro ficou mais eficiente em frequências diárias.</div>
+    </div>
+    <div class="synthesis-card">
+      <div class="s-num">Exp 02 · IC Setorial</div>
+      <div class="s-title">Janela ótima varia por setor</div>
+      <div class="s-result confirmed">Confirmada — Fin/Comm IC negativo</div>
+      <div class="s-desc">Consumo 12m, Utilities 24m, Financeiro e Commodities com IC negativo em todas as janelas. Janela 3m é ruído universal.</div>
+    </div>
+    <div class="synthesis-card">
+      <div class="s-num">Exp 03 · Pesos IS</div>
+      <div class="s-title">Composto supera 12m puro</div>
+      <div class="s-result partial">Parcial — supera equal-weight, 12m puro vence</div>
+      <div class="s-desc">Pesos ótimos: (0.0 / 0.2 / 0.5 / 0.3). Composto em IS supera equal-weight mas IC acumulado do 12m puro é maior.</div>
+    </div>
+    <div class="synthesis-card">
+      <div class="s-num">Exp 04 · Walk-Forward</div>
+      <div class="s-title">Adaptação melhora OOS</div>
+      <div class="s-result rejected">Rejeitada — pesos fixos superiores</div>
+      <div class="s-desc">Walk-forward é o pior dos quatro. Estimation error de re-otimização mensal supera qualquer ganho de ajuste a regime.</div>
+    </div>
+  </div>
+
+  <div class="conclusion-block animate-in">
+    <p>A série converge para uma conclusão robusta: o fator momentum de <em>12 meses é o sinal mais eficaz, mais estável e mais difícil de superar</em> no mercado brasileiro.</p>
+    <p>Compostos de múltiplas janelas não agregam valor consistente. Complexidade adicional introduz estimation error que supera qualquer ganho teórico.</p>
+    <p style="font-size:1rem; color: rgba(250,250,247,0.5);">Evidência empírica original relevante para o contexto brasileiro, onde a literatura ainda é esparsa e a maioria dos practitioners usa janelas heurísticas sem validação rigorosa via IC.</p>
+  </div>
+</div>
+
+<!-- NEXT -->
+<div class="next-exp" id="next">
+  <div class="section-label animate-in">Próximo — Experimento 5</div>
+
+  <div class="next-grid animate-in">
+    <div>
+      <div class="next-title">Regime-Switching<br><em>Explícito</em></div>
+      <p class="next-text">Em vez de re-otimizar pesos mensalmente (Exp 4), identificar explicitamente em qual regime o mercado está usando uma variável de estado observável — e chavear entre dois conjuntos fixos de pesos pré-calibrados.</p>
+      <p class="next-text">Menos estimation error, mais sinal. Validação walk-forward idêntica ao Exp 4 para comparabilidade direta.</p>
+    </div>
+
+    <div>
+      <div class="exp-section-label">Variáveis de Regime Candidatas</div>
+      <div class="candidate-list">
+        <div class="candidate">
+          <div class="candidate-label">Candidata 1 — Volatilidade Realizada</div>
+          <div class="candidate-desc">GARCH ou rolling std 21d do IBOV. Alta vol → regime de reversão → menor peso em momentum 12m.</div>
+        </div>
+        <div class="candidate">
+          <div class="candidate-label">Candidata 2 — Direção da Selic</div>
+          <div class="candidate-desc">Alta/baixa/estável. Ciclo de alta → penaliza momentum financeiro especificamente.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-logo">Wood Capital</div>
+    <div style="font-family: var(--mono); font-size: 0.62rem; margin-top:0.3rem;">Leitura. Estrutura. Precisão.</div>
+  </div>
+  <div class="footer-note">
+    Portfólio hipotético e educacional.<br>
+    Não constitui recomendação de investimento.<br>
+    <span style="color: rgba(255,255,255,0.3);">A análise é pública porque a verdade não tem dono.</span>
+  </div>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 80);
+      }
+    });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.animate-in').forEach(el => observer.observe(el));
+
+  // Highlight active exp in nav
+  const expSections = document.querySelectorAll('[id^="exp"], #synthesis, #next');
+  const navItems = document.querySelectorAll('.exp-nav-item');
+
+  const expObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navItems.forEach(n => n.classList.remove('active'));
+        const target = document.querySelector(`.exp-nav-item[href="#${entry.target.id}"]`);
+        if (target) target.classList.add('active');
+      }
+    });
+  }, { threshold: 0.3 });
+
+  expSections.forEach(s => expObserver.observe(s));
+</script>
+</body>
+</html>
