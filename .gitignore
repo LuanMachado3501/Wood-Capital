@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+Backtesting/
+Cumaru/
+Itaúba/
+.DS_Store
+Thumbs.db

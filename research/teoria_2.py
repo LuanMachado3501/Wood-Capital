@@ -1,85 +1,116 @@
+"""
+teoria_2.py — Experimento 2A: Momentum Multi-Horizonte Agregado (Wood Capital)
+
+Correções aplicadas após auditoria:
+1. Usa o mesmo universo limpo de setores.py e snapshot ajustado por proventos
+   (auto_adjust=True) com filtro >= 70% de preenchimento.
+2. Alinha TODAS as janelas (3m, 6m, 12m, 24m) exatamente sobre as mesmas datas
+   comuns (pós-warmup de 24m) para eliminar viés de comprimento diferente no
+   IC acumulado.
+3. Calcula Rank IC (Spearman, robusto a outliers na B3) como métrica principal
+   e Pearson IC como referência secundária, ambos com t-stat clássico, Newey-West
+   (HAC) e p-valor.
+4. Salva gráfico research/exp2a_horizons.png e retorna dicionário para JSON.
+"""
+
+import os
 import pandas as pd
-import numpy as np
-import yfinance as yf
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from setores import setores
+from metrics_utils import (
+    BASE_DIR,
+    carregar_precos_mensais,
+    calcular_log_retornos,
+    momentum_skip1,
+    calcular_ic_serie,
+    resumo_estatistico_ic,
+)
 
-# Tickers IBOV
-tickers_ibov = [
-    "ALOS3.SA", "ABEV3.SA", "ASAI3.SA", "AZZA3.SA",
-    "B3SA3.SA", "BBSE3.SA", "BBDC3.SA", "BBDC4.SA", "BRAP4.SA",
-    "BBAS3.SA", "BRKM5.SA", "BPAC11.SA", "CMIG4.SA",
-    "CSAN3.SA", "CPFE3.SA", "CMIN3.SA", "CYRE3.SA",
-    "DXCO3.SA", "ENEV3.SA", "ENGI11.SA", "EQTL3.SA",
-    "EZTC3.SA", "FLRY3.SA", "GGBR4.SA", "GOAU4.SA",
-    "HAPV3.SA", "HYPE3.SA", "IGTI11.SA", "IRBR3.SA",
-    "ITSA4.SA", "ITUB4.SA", "KLBN11.SA", "RENT3.SA",
-    "LREN3.SA", "MGLU3.SA", "BEEF3.SA",
-    "MRVE3.SA", "MULT3.SA", "PETR3.SA", "PETR4.SA",
-    "PRIO3.SA", "RADL3.SA", "RDOR3.SA", "RAIL3.SA",
-    "SBSP3.SA", "CSNA3.SA", "SLCE3.SA", "SMTO3.SA",
-    "SUZB3.SA", "TAEE11.SA", "VIVT3.SA", "TIMS3.SA",
-    "TOTS3.SA", "UGPA3.SA", "USIM5.SA", "VALE3.SA",
-    "VBBR3.SA", "WEGE3.SA"
-]
 
-# Baixando dados mensais
-print("Baixando dados...")
-precos = yf.download(tickers_ibov, start="2010-01-01", end="2026-03-01", interval="1mo")["Close"]
-precos = precos.dropna(thresh=int(len(precos) * 0.7), axis=1)
-print("Ativos com dados suficientes: " + str(precos.shape[1]))
+def run():
+    precos = carregar_precos_mensais(min_fill_ratio=0.70)
+    tickers_ok = [t for t in precos.columns if t in setores]
+    precos = precos[tickers_ok]
+    ret = calcular_log_retornos(precos)
+    ret_futuro = ret.shift(-1)
 
-# Retornos mensais em log
-ret = np.log(precos / precos.shift(1))
+    janelas = [3, 6, 12, 24]
+    sinais = {L: momentum_skip1(ret, L) for L in janelas}
 
-# Momentum por janela
-def momentum(ret, janela):
-    return ret.shift(1).rolling(janela).sum()
+    # Alinhamento estrito: apenas datas onde TODAS as janelas (inclusive 24m) existem
+    datas_comuns = sinais[24].dropna(how="all").index.intersection(ret_futuro.dropna(how="all").index)
 
-mom_3  = momentum(ret, 3)
-mom_6  = momentum(ret, 6)
-mom_12 = momentum(ret, 12)
-mom_24 = momentum(ret, 24)
+    series_spearman = {}
+    series_pearson = {}
+    tabela = []
 
-# Retorno futuro de 1 mes
-ret_futuro = ret.shift(-1)
+    for L in janelas:
+        ic_sp, n_sp = calcular_ic_serie(sinais[L].loc[datas_comuns], ret_futuro.loc[datas_comuns], method="spearman", min_assets=10)
+        ic_pe, _ = calcular_ic_serie(sinais[L].loc[datas_comuns], ret_futuro.loc[datas_comuns], method="pearson", min_assets=10)
+        series_spearman[L] = ic_sp
+        series_pearson[L] = ic_pe
 
-# IC por janela
-def calcular_ic(sinal, retorno):
-    ics = []
-    datas = []
-    for data in sinal.index:
-        s = sinal.loc[data].dropna()
-        r = retorno.loc[data].dropna()
-        comum = s.index.intersection(r.index)
-        if len(comum) >= 10:
-            ic = s[comum].corr(r[comum])
-            ics.append(ic)
-            datas.append(data)
-    return pd.Series(ics, index=datas)
+        stat_sp = resumo_estatistico_ic(ic_sp, nome=f"{L}m")
+        stat_pe = resumo_estatistico_ic(ic_pe, nome=f"{L}m")
+        stat_sp["pearson_ic_medio"] = stat_pe["ic_medio"]
+        stat_sp["pearson_icir"] = stat_pe["icir"]
+        stat_sp["media_ativos_mes"] = round(float(n_sp.mean()), 1) if len(n_sp) else 0
+        tabela.append(stat_sp)
 
-print("Calculando ICs...")
-ic_3  = calcular_ic(mom_3,  ret_futuro)
-ic_6  = calcular_ic(mom_6,  ret_futuro)
-ic_12 = calcular_ic(mom_12, ret_futuro)
-ic_24 = calcular_ic(mom_24, ret_futuro)
+    # Gráfico IC Acumulado (alinhado no mesmo período!)
+    fig, axes = plt.subplots(2, 1, figsize=(12, 7.2), gridspec_kw={"height_ratios": [2.2, 1]})
+    cores = {3: "#6B7280", 6: "#3B82F6", 12: "#2D6A4F", 24: "#C49A2A"}
+    for L in janelas:
+        s = series_spearman[L]
+        lw = 2.4 if L == 12 else 1.5
+        axes[0].plot(s.index, s.cumsum(), label=f"Momentum {L}m (IC médio={s.mean():+.4f})", lw=lw, color=cores[L])
+    axes[0].axhline(0, color="#0D1B2A", lw=0.8, alpha=0.6)
+    axes[0].set_title(
+        f"Exp 2A — Rank IC Acumulado (Spearman) por Horizonte — Mesma Amostra ({datas_comuns[0].date()} a {datas_comuns[-1].date()})",
+        fontsize=11,
+        fontweight="bold",
+        color="#0D1B2A",
+    )
+    axes[0].set_ylabel("Soma Cumulativa de Rank IC (adimensional)")
+    axes[0].legend(fontsize=9)
+    axes[0].grid(alpha=0.25)
 
-# Resumo
-print("\nIC medio por janela:")
-print("Momentum  3m: " + str(round(ic_3.mean(), 4))  + " | IC>0: " + str(round((ic_3>0).mean()*100, 1))  + "%")
-print("Momentum  6m: " + str(round(ic_6.mean(), 4))  + " | IC>0: " + str(round((ic_6>0).mean()*100, 1))  + "%")
-print("Momentum 12m: " + str(round(ic_12.mean(), 4)) + " | IC>0: " + str(round((ic_12>0).mean()*100, 1)) + "%")
-print("Momentum 24m: " + str(round(ic_24.mean(), 4)) + " | IC>0: " + str(round((ic_24>0).mean()*100, 1)) + "%")
+    # Painel inferior: barra comparativa de ICIR e t-stat
+    xs = range(len(janelas))
+    icirs = [row["icir"] for row in tabela]
+    tstats = [row["t_nw"] for row in tabela]
+    bars = axes[1].bar(xs, icirs, color=[cores[L] for L in janelas], width=0.5, alpha=0.85)
+    axes[1].axhline(0, color="#0D1B2A", lw=0.8)
+    axes[1].set_xticks(xs)
+    axes[1].set_xticklabels([f"{L}m" for L in janelas])
+    axes[1].set_ylabel("ICIR Mensal (Rank IC)")
+    axes[1].set_title("Consistência por Janela (ICIR mensal e t-stat Newey-West)", fontsize=10, fontweight="bold", color="#0D1B2A")
+    axes[1].grid(axis="y", alpha=0.25)
+    for b, icir, tnw in zip(bars, icirs, tstats):
+        y_pos = icir + 0.012 if icir >= 0 else icir - 0.028
+        axes[1].text(b.get_x() + b.get_width() / 2, y_pos, f"ICIR {icir:.3f}\n(t={tnw:+.2f})", ha="center", fontsize=8.5, fontweight="bold")
 
-# Plot IC acumulado
-fig, axes = plt.subplots(4, 1, figsize=(14, 12), sharex=True)
-janelas = [("3m", ic_3), ("6m", ic_6), ("12m", ic_12), ("24m", ic_24)]
+    plt.tight_layout()
+    out_img = os.path.join(BASE_DIR, "exp2a_horizons.png")
+    plt.savefig(out_img, dpi=150, bbox_inches="tight")
+    plt.close()
 
-for ax, (nome, ic) in zip(axes, janelas):
-    ax.plot(ic.index, ic.cumsum(), linewidth=1.5)
-    ax.axhline(0, color="black", linewidth=0.8)
-    ax.set_title("IC Acumulado - Momentum " + nome)
-    ax.set_ylabel("IC Acumulado")
+    res = {
+        "n_ativos_validos": int(len(tickers_ok)),
+        "periodo_inicio": str(datas_comuns[0].date()),
+        "periodo_fim": str(datas_comuns[-1].date()),
+        "n_meses_comuns": int(len(series_spearman[12])),
+        "metrica_principal": "Rank IC (Spearman)",
+        "janelas": tabela,
+        "imagem": "research/exp2a_horizons.png",
+    }
 
-plt.suptitle("Momentum Multi-Horizonte - Brasil IBOV", y=1.01)
-plt.tight_layout()
-plt.show()
+    print("\n=== EXP 2A: MOMENTUM MULTI-HORIZONTE AGREGADO (ALINHADO) ===")
+    print(pd.DataFrame(tabela)[["nome", "n_meses", "ic_medio", "icir", "t_nw", "p_nw", "ic_positivo_pct", "ic_acumulado", "pearson_ic_medio"]].to_string(index=False))
+    return res
+
+
+if __name__ == "__main__":
+    run()

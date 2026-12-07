@@ -1,104 +1,175 @@
-import pandas as pd
+"""
+teoria_4.py — Experimento 3: Otimização In-Sample de Pesos Compostos (Wood Capital)
+
+Correções aplicadas após auditoria:
+1. Elimina o bug de warmup/NaN: constrói máscara cross-sectional comum onde
+   TODAS as 4 janelas (3m, 6m, 12m, 24m) e o retorno futuro estão disponíveis,
+   garantindo que 12m puro, Equal-weight e compostos sejam comparados exatamente
+   nos mesmos meses e exatamente nos mesmos ativos!
+2. Amplia o grid de pesos para o simplex completo [0.0..1.0] em passos de 0.1
+   (286 combinações no total), permitindo que 12m puro (0, 0, 1, 0) concorra
+   diretamente no mesmo espaço de busca (sem teto artificial de 0.5).
+3. Usa Z-scores winsorizados (±3σ) e Rank IC (Spearman) com t-stat Newey-West
+   e p-valor (mantendo aviso explícito de que o experimento é IN-SAMPLE).
+4. Corrige unidade do IC acumulado (soma adimensional de ICs, nunca "x").
+5. Salva gráfico research/exp3_compostos.png e retorna dicionário para JSON.
+"""
+
+import os
+from itertools import product
 import numpy as np
-import yfinance as yf
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from setores import setores
-from itertools import product
+from metrics_utils import (
+    BASE_DIR,
+    carregar_precos_mensais,
+    calcular_log_retornos,
+    momentum_skip1,
+    zscore_cross_sectional,
+    calcular_ic_serie,
+    resumo_estatistico_ic,
+)
 
-# Tickers
-tickers_ibov = list(setores.keys())
 
-# Baixando dados
-print("Baixando dados...")
-precos = yf.download(tickers_ibov, start="2010-01-01", end="2026-03-01", interval="1mo")["Close"]
-precos = precos.dropna(thresh=int(len(precos) * 0.7), axis=1)
-tickers_ok = [t for t in precos.columns if t in setores]
-precos = precos[tickers_ok]
+def gerar_simplex_grid(step_tenths=1):
+    """Todas as tuplas (w3, w6, w12, w24) em múltiplos de 0.1 somando 1.0 (286 combos)."""
+    combos = []
+    for a in range(0, 11, step_tenths):
+        for b in range(0, 11 - a, step_tenths):
+            for c in range(0, 11 - a - b, step_tenths):
+                d = 10 - a - b - c
+                combos.append((a / 10.0, b / 10.0, c / 10.0, d / 10.0))
+    return combos
 
-# Retornos mensais
-ret = np.log(precos / precos.shift(1))
 
-# Momentum normalizado
-def momentum(ret, janela):
-    return ret.shift(1).rolling(janela).sum()
+def run():
+    precos = carregar_precos_mensais(min_fill_ratio=0.70)
+    tickers_ok = [t for t in precos.columns if t in setores]
+    precos = precos[tickers_ok]
+    ret = calcular_log_retornos(precos)
+    ret_futuro = ret.shift(-1)
 
-def normalizar(mom):
-    return mom.sub(mom.mean(axis=1), axis=0).div(mom.std(axis=1), axis=0)
+    moms_raw = {L: momentum_skip1(ret, L) for L in [3, 6, 12, 24]}
 
-mom_3n  = normalizar(momentum(ret, 3))
-mom_6n  = normalizar(momentum(ret, 6))
-mom_12n = normalizar(momentum(ret, 12))
-mom_24n = normalizar(momentum(ret, 24))
+    # Máscara comum estrita: ativo/data só entra se tiver as 4 janelas + retorno futuro
+    valid_mask = ret_futuro.notna()
+    for L in [3, 6, 12, 24]:
+        valid_mask = valid_mask & moms_raw[L].notna()
 
-ret_futuro = ret.shift(-1)
+    # Normalização cross-sectional (Z-score winsorizado ±3σ) sobre a máscara comum
+    moms_z = {L: zscore_cross_sectional(moms_raw[L].where(valid_mask), clip_z=3.0) for L in [3, 6, 12, 24]}
+    ret_fut_aligned = ret_futuro.where(valid_mask)
 
-# IC
-def calcular_ic(sinal, retorno):
-    ics = []
-    datas = []
-    for data in sinal.index:
-        s = sinal.loc[data].dropna()
-        r = retorno.loc[data].dropna()
-        comum = s.index.intersection(r.index)
-        if len(comum) >= 10:
-            ic = s[comum].corr(r[comum])
-            ics.append(ic)
-            datas.append(data)
-    return pd.Series(ics, index=datas)
+    datas_validas = valid_mask.sum(axis=1)
+    datas_validas = datas_validas[datas_validas >= 10].index
 
-# Grid search de pesos — variando de 0 a 1 em steps de 0.25
-# w3 + w6 + w12 + w24 = 1
-print("Testando combinacoes de pesos...")
-pesos_opcoes = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
-resultados = []
+    for L in [3, 6, 12, 24]:
+        moms_z[L] = moms_z[L].loc[datas_validas]
+    ret_fut_aligned = ret_fut_aligned.loc[datas_validas]
 
-for w3, w6, w12, w24 in product(pesos_opcoes, repeat=4):
-    if abs(w3 + w6 + w12 + w24 - 1.0) > 0.01:
-        continue
-    if w3 > 0.2:  # limitando peso do 3m que sabemos ser ruido
-        continue
+    combos = gerar_simplex_grid(step_tenths=1)
+    resultados = []
 
-    mom_comp = w3*mom_3n + w6*mom_6n + w12*mom_12n + w24*mom_24n
-    ic = calcular_ic(mom_comp, ret_futuro)
-    resultados.append({
-        "w3": w3, "w6": w6, "w12": w12, "w24": w24,
-        "IC_medio": ic.mean(),
-        "IC_std": ic.std(),
-        "IC_sharpe": ic.mean() / ic.std() if ic.std() > 0 else 0
-    })
+    for w3, w6, w12, w24 in combos:
+        comp = w3 * moms_z[3] + w6 * moms_z[6] + w12 * moms_z[12] + w24 * moms_z[24]
+        ic_s, _ = calcular_ic_serie(comp, ret_fut_aligned, method="spearman", min_assets=10)
+        st = resumo_estatistico_ic(ic_s)
+        resultados.append({
+            "w3": w3,
+            "w6": w6,
+            "w12": w12,
+            "w24": w24,
+            "ic_medio": st["ic_medio"],
+            "ic_std": st["ic_std"],
+            "icir": st["icir"],
+            "ic_positivo_pct": st["ic_positivo_pct"],
+            "ic_acumulado": st["ic_acumulado"],
+            "t_nw": st["t_nw"],
+            "p_nw": st["p_nw"],
+            "n_meses": st["n_meses"],
+        })
 
-df_pesos = pd.DataFrame(resultados)
+    df_pesos = pd.DataFrame(resultados)
+    melhor_ic = df_pesos.sort_values("ic_medio", ascending=False).iloc[0].to_dict()
+    melhor_icir = df_pesos.sort_values("icir", ascending=False).iloc[0].to_dict()
+    puro_12 = df_pesos[(df_pesos["w12"] == 1.0)].iloc[0].to_dict()
 
-# Top 10 por IC medio
-print("\nTop 10 por IC medio:")
-print(df_pesos.nlargest(10, "IC_medio")[["w3","w6","w12","w24","IC_medio","IC_sharpe"]].to_string())
+    # Equal-weight (0.25 cada) na EXATA mesma amostra
+    comp_eq = 0.25 * (moms_z[3] + moms_z[6] + moms_z[12] + moms_z[24])
+    ic_eq, _ = calcular_ic_serie(comp_eq, ret_fut_aligned, method="spearman", min_assets=10)
+    st_eq = resumo_estatistico_ic(ic_eq)
+    equal_weight = {
+        "w3": 0.25, "w6": 0.25, "w12": 0.25, "w24": 0.25,
+        "ic_medio": st_eq["ic_medio"],
+        "ic_std": st_eq["ic_std"],
+        "icir": st_eq["icir"],
+        "ic_positivo_pct": st_eq["ic_positivo_pct"],
+        "ic_acumulado": st_eq["ic_acumulado"],
+        "t_nw": st_eq["t_nw"],
+        "p_nw": st_eq["p_nw"],
+        "n_meses": st_eq["n_meses"],
+    }
 
-# Top 10 por IC sharpe (estabilidade)
-print("\nTop 10 por IC Sharpe (estabilidade):")
-print(df_pesos.nlargest(10, "IC_sharpe")[["w3","w6","w12","w24","IC_medio","IC_sharpe"]].to_string())
+    # Séries para plot (exatamente alinhadas!)
+    def serie_combo(d):
+        s = d["w3"] * moms_z[3] + d["w6"] * moms_z[6] + d["w12"] * moms_z[12] + d["w24"] * moms_z[24]
+        return calcular_ic_serie(s, ret_fut_aligned, method="spearman", min_assets=10)[0]
 
-# Plot — melhor por IC medio vs melhor por sharpe vs pesos iguais
-melhor_ic = df_pesos.nlargest(1, "IC_medio").iloc[0]
-melhor_sharpe = df_pesos.nlargest(1, "IC_sharpe").iloc[0]
+    s_best_ic = serie_combo(melhor_ic)
+    s_best_icir = serie_combo(melhor_icir)
+    s_12 = serie_combo(puro_12)
 
-comp_ic = melhor_ic["w3"]*mom_3n + melhor_ic["w6"]*mom_6n + melhor_ic["w12"]*mom_12n + melhor_ic["w24"]*mom_24n
-comp_sharpe = melhor_sharpe["w3"]*mom_3n + melhor_sharpe["w6"]*mom_6n + melhor_sharpe["w12"]*mom_12n + melhor_sharpe["w24"]*mom_24n
-comp_igual = (mom_3n + mom_6n + mom_12n + mom_24n) / 4
+    fig, ax = plt.subplots(figsize=(12, 5.0))
+    ax.plot(s_best_ic.index, s_best_ic.cumsum(), label=f"Melhor IC IS ({melhor_ic['w3']}/{melhor_ic['w6']}/{melhor_ic['w12']}/{melhor_ic['w24']}) · soma={s_best_ic.sum():.2f}", lw=2.2, color="#2D6A4F")
+    ax.plot(s_best_icir.index, s_best_icir.cumsum(), label=f"Melhor ICIR IS ({melhor_icir['w3']}/{melhor_icir['w6']}/{melhor_icir['w12']}/{melhor_icir['w24']}) · soma={s_best_icir.sum():.2f}", lw=1.8, linestyle="--", color="#0D1B2A")
+    ax.plot(s_12.index, s_12.cumsum(), label=f"12m Puro (0/0/1/0) · soma={s_12.sum():.2f}", lw=2.0, color="#C49A2A")
+    ax.plot(ic_eq.index, ic_eq.cumsum(), label=f"Equal-weight (0.25 cada) · soma={ic_eq.sum():.2f}", lw=1.6, alpha=0.8, color="#6B7280")
+    ax.axhline(0, color="#0D1B2A", lw=0.8, alpha=0.6)
+    ax.set_title(
+        f"Exp 3 — Rank IC Acumulado In-Sample (Mesma Amostra: {datas_validas[0].date()} a {datas_validas[-1].date()}, N={len(s_12)}m)",
+        fontsize=11,
+        fontweight="bold",
+        color="#0D1B2A",
+    )
+    ax.set_ylabel("Soma Cumulativa de Rank IC (adimensional)")
+    ax.set_xlabel("Data")
+    ax.legend(fontsize=8.8)
+    ax.grid(alpha=0.25)
+    plt.tight_layout()
+    out_img = os.path.join(BASE_DIR, "exp3_compostos.png")
+    plt.savefig(out_img, dpi=150, bbox_inches="tight")
+    plt.close()
 
-ic_melhor_ic = calcular_ic(comp_ic, ret_futuro)
-ic_melhor_sharpe = calcular_ic(comp_sharpe, ret_futuro)
-ic_igual = calcular_ic(comp_igual, ret_futuro)
-ic_12 = calcular_ic(mom_12n, ret_futuro)
+    top10_icir = df_pesos.sort_values("icir", ascending=False).head(10).to_dict(orient="records")
+    w3_zero_top10 = int((df_pesos.sort_values("icir", ascending=False).head(10)["w3"] == 0.0).sum())
 
-plt.figure(figsize=(14, 6))
-plt.plot(ic_12.index, ic_12.cumsum(), label="12m puro", linewidth=1.5, alpha=0.7)
-plt.plot(ic_igual.index, ic_igual.cumsum(), label="Composto pesos iguais", linewidth=1.5, alpha=0.7)
-plt.plot(ic_melhor_ic.index, ic_melhor_ic.cumsum(), label="Melhor IC medio", linewidth=2, color="green")
-plt.plot(ic_melhor_sharpe.index, ic_melhor_sharpe.cumsum(), label="Melhor IC Sharpe", linewidth=2, color="black", linestyle="--")
-plt.axhline(0, color="gray", linewidth=0.8)
-plt.title("Comparacao de Compostos — Pesos Otimizados vs Pesos Iguais vs 12m Puro")
-plt.xlabel("Data")
-plt.ylabel("IC Acumulado")
-plt.legend()
-plt.tight_layout()
-plt.show()
+    res = {
+        "n_combinacoes_grid": int(len(combos)),
+        "n_meses_comuns": int(len(s_12)),
+        "periodo_inicio": str(datas_validas[0].date()),
+        "periodo_fim": str(datas_validas[-1].date()),
+        "melhor_ic": melhor_ic,
+        "melhor_icir": melhor_icir,
+        "equal_weight": equal_weight,
+        "puro_12m": puro_12,
+        "w3_zero_em_top10_icir": w3_zero_top10,
+        "top10_icir": top10_icir,
+        "imagem": "research/exp3_compostos.png",
+    }
+
+    print("\n=== EXP 3: OTIMIZAÇÃO IN-SAMPLE (AMOSTRA ESTRITAMENTE ALINHADA) ===")
+    comp_tbl = pd.DataFrame([
+        {"Criterio": "Melhor IC médio (IS)", **melhor_ic},
+        {"Criterio": "Melhor ICIR (IS)", **melhor_icir},
+        {"Criterio": "12m puro (ref.)", **puro_12},
+        {"Criterio": "Equal-weight (ref.)", **equal_weight},
+    ])
+    print(comp_tbl[["Criterio", "w3", "w6", "w12", "w24", "n_meses", "ic_medio", "icir", "t_nw", "ic_acumulado"]].to_string(index=False))
+    return res
+
+
+if __name__ == "__main__":
+    run()

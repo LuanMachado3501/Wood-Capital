@@ -1,0 +1,14 @@
+{
+  "generated_at": "2026-12-07 01:13:33",
+  "start_date": "2010-01-01",
+  "end_date": "2026-12-07",
+  "auto_adjust": true,
+  "tickers_requested": 75,
+  "tickers_downloaded": 73,
+  "monthly_start": "2010-01-01",
+  "monthly_end": "2026-11-01",
+  "n_months_total": 203,
+  "daily_start": "2010-01-04",
+  "daily_end": "2026-12-04",
+  "n_days_common": 4088
+}

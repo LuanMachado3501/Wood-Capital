@@ -1,0 +1,146 @@
+{
+  "data_entrada": "2026-11-11",
+  "data_atual": "2026-12-04",
+  "ptax_entrada": 5.5606,
+  "usd_brl_atual": 5.6585,
+  "variacao_dolar_pct": 1.76,
+  "capital_inicial_brl": 1000000.0,
+  "custo_alocado_brl": 971182.97,
+  "caixa_residual_brl": 28817.03,
+  "patrimonio_atual_brl": 930126.42,
+  "retorno_carteira_brl_pct": -6.99,
+  "retorno_carteira_usd_pct": -8.6,
+  "pilares": [
+    {
+      "pilar": "1. Chips e silício",
+      "peso_alvo_pct": 22.0,
+      "custo_brl": 214484.65,
+      "valor_atual_brl": 191081.57,
+      "retorno_local_pct": -12.45,
+      "retorno_brl_pct": -10.91
+    },
+    {
+      "pilar": "2. Hardware e redes de IA",
+      "peso_alvo_pct": 18.0,
+      "custo_brl": 173859.17,
+      "valor_atual_brl": 153095.32,
+      "retorno_local_pct": -13.47,
+      "retorno_brl_pct": -11.94
+    },
+    {
+      "pilar": "3. Dados, nuvem e distribuição",
+      "peso_alvo_pct": 20.0,
+      "custo_brl": 195444.52,
+      "valor_atual_brl": 185317.35,
+      "retorno_local_pct": -6.82,
+      "retorno_brl_pct": -5.18
+    },
+    {
+      "pilar": "4. Combustível e energia",
+      "peso_alvo_pct": 22.0,
+      "custo_brl": 210019.28,
+      "valor_atual_brl": 206395.43,
+      "retorno_local_pct": -3.27,
+      "retorno_brl_pct": -1.73
+    },
+    {
+      "pilar": "5. Comida e cadeia biológica",
+      "peso_alvo_pct": 18.0,
+      "custo_brl": 177375.35,
+      "valor_atual_brl": 165419.7,
+      "retorno_local_pct": -8.14,
+      "retorno_brl_pct": -6.74
+    }
+  ],
+  "benchmarks": {
+    "S&P 500": {
+      "nivel_entrada": 7619.38,
+      "nivel_atual": 7297.07,
+      "retorno_usd_pct": -4.23,
+      "retorno_brl_pct": -2.54
+    },
+    "MSCI ACWI (ETF)": {
+      "nivel_entrada": 157.43,
+      "nivel_atual": 151.38,
+      "retorno_usd_pct": -3.84,
+      "retorno_brl_pct": -2.15
+    },
+    "SOXX (Semis)": {
+      "nivel_entrada": 155.4,
+      "nivel_atual": 137.6,
+      "retorno_usd_pct": -11.45,
+      "retorno_brl_pct": -9.9
+    },
+    "SMH (Semis)": {
+      "nivel_entrada": 506.96,
+      "nivel_atual": 440.79,
+      "retorno_usd_pct": -13.05,
+      "retorno_brl_pct": -11.52
+    }
+  },
+  "top5_altas": [
+    {
+      "Ticker": "NET",
+      "Empresa": "Cloudflare",
+      "Retorno_Local_TR_pct": 21.91,
+      "Retorno_BRL_TR_pct": 24.05
+    },
+    {
+      "Ticker": "PWR",
+      "Empresa": "Quanta Services",
+      "Retorno_Local_TR_pct": 7.72,
+      "Retorno_BRL_TR_pct": 9.61
+    },
+    {
+      "Ticker": "LNG",
+      "Empresa": "Cheniere Energy",
+      "Retorno_Local_TR_pct": 6.6,
+      "Retorno_BRL_TR_pct": 8.48
+    },
+    {
+      "Ticker": "P (ex-PSTG)",
+      "Empresa": "Pure Storage (Everpure)",
+      "Retorno_Local_TR_pct": 5.55,
+      "Retorno_BRL_TR_pct": 7.41
+    },
+    {
+      "Ticker": "SLCE3",
+      "Empresa": "SLC Agrícola",
+      "Retorno_Local_TR_pct": 6.22,
+      "Retorno_BRL_TR_pct": 6.22
+    }
+  ],
+  "top5_quedas": [
+    {
+      "Ticker": "CTVA",
+      "Empresa": "Corteva",
+      "Retorno_Local_TR_pct": -32.28,
+      "Retorno_BRL_TR_pct": -31.09
+    },
+    {
+      "Ticker": "ORCL",
+      "Empresa": "Oracle",
+      "Retorno_Local_TR_pct": -24.04,
+      "Retorno_BRL_TR_pct": -22.7
+    },
+    {
+      "Ticker": "OKLO",
+      "Empresa": "Oklo",
+      "Retorno_Local_TR_pct": -23.59,
+      "Retorno_BRL_TR_pct": -22.24
+    },
+    {
+      "Ticker": "ACMR",
+      "Empresa": "ACM Research",
+      "Retorno_Local_TR_pct": -20.62,
+      "Retorno_BRL_TR_pct": -19.22
+    },
+    {
+      "Ticker": "NVDA",
+      "Empresa": "NVIDIA",
+      "Retorno_Local_TR_pct": -19.97,
+      "Retorno_BRL_TR_pct": -18.56
+    }
+  ],
+  "csv_gerado": "notes/carteira_2031_atualizada.csv"
+}
